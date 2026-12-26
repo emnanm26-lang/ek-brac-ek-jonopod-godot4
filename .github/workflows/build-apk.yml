@@ -1,0 +1,38 @@
+name: Build Android APK (Godot 4.3)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Export Debug APK
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup debug keystore & output dir
+        run: |
+          mkdir -p ~/.local/share/godot/keystores build/android
+          keytool -genkey -v \
+            -keystore ~/.local/share/godot/keystores/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Import Godot project
+        run: godot --headless --editor --quit --path . || true
+
+      - name: Export Android APK
+        run: godot --headless --export-debug "Android" build/android/EkBracJonopod.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EkBracJonopod-Android-APK
+          path: build/android/EkBracJonopod.apk
+          if-no-files-found: error
