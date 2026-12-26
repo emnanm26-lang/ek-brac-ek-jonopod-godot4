@@ -15,6 +15,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Unzip Godot project
+        run: |
+          apt-get update && apt-get install -y unzip
+          unzip -o EkBracJonopod_Godot4.zip -x ".github/*"
+
       - name: Setup debug keystore & output dir
         run: |
           mkdir -p ~/.local/share/godot/keystores build/android
