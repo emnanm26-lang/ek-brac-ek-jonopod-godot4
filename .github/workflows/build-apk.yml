@@ -20,14 +20,30 @@ jobs:
           apt-get update && apt-get install -y unzip
           unzip -o EkBracJonopod_Godot4.zip -x ".github/*"
 
-      - name: Setup debug keystore & output dir
+      - name: Setup templates, keystore & editor settings
         run: |
-          mkdir -p ~/.local/share/godot/keystores build/android
+          mkdir -p ~/.local/share/godot/export_templates/ ~/.local/share/godot/keystores ~/.config/godot build/android
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
+            cp -rn /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
+          fi
+          if [ -d /root/.config/godot ]; then
+            cp -rn /root/.config/godot/. ~/.config/godot/
+          fi
           keytool -genkey -v \
             -keystore ~/.local/share/godot/keystores/debug.keystore \
             -storepass android -alias androiddebugkey -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
+          JAVA_PATH="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(which javac)")")")}"
+          ANDROID_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/lib/android-sdk}}"
+          SETTINGS_FILE=~/.config/godot/editor_settings-4.3.tres
+          if [ ! -f "$SETTINGS_FILE" ]; then
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$SETTINGS_FILE"
+          fi
+          sed -i '/^export\/android\/\(java_sdk_path\|android_sdk_path\|debug_keystore\)/d' "$SETTINGS_FILE"
+          echo "export/android/java_sdk_path = \"${JAVA_PATH}\"" >> "$SETTINGS_FILE"
+          echo "export/android/android_sdk_path = \"${ANDROID_PATH}\"" >> "$SETTINGS_FILE"
+          echo "export/android/debug_keystore = \"${HOME}/.local/share/godot/keystores/debug.keystore\"" >> "$SETTINGS_FILE"
 
       - name: Import Godot project
         run: godot --headless --editor --quit --path . || true
